@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pt-PT" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EstudaIA — Assistente de Estudo Inteligente</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- PDF.js para leitura de ficheiros PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        bg: '#09090b',
+                        surface: '#121215',
+                        surfaceHover: '#18181c',
+                        border: '#27272a',
+                        accent: '#6366f1',
+                        accentHover: '#4f46e5',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="min-h-screen flex flex-col md:flex-row selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Barra Superior Mobile -->
+    <header class="md:hidden flex items-center justify-between px-4 py-3 bg-[#121215] border-b border-[#27272a] sticky top-0 z-30">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+            <span class="font-semibold tracking-tight text-white">Estuda<span class="text-indigo-400">IA</span></span>
+        </div>
+        <button id="mobile-menu-btn" class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+    </header>
+
+    <!-- Overlay Mobile -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 hidden md:hidden"></div>
+
+    <!-- Barra Lateral de Navegação -->
+    <aside id="sidebar" class="fixed md:sticky top-0 left-0 z-40 h-screen w-64 bg-[#121215] border-r border-[#27272a] flex flex-col justify-between transition-transform duration-300 -translate-x-full md:translate-x-0 shrink-0">
+        <div>
+            <!-- Logo -->
+            <div class="h-16 px-5 flex items-center justify-between border-b border-[#27272a]">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    </div>
+                    <span class="font-semibold text-lg tracking-tight text-white">Estuda<span class="text-indigo-400">IA</span></span>
+                </div>
+                <button id="close-sidebar-btn" class="md:hidden p-1.5 text-zinc-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Informação da Disciplina Ativa -->
+            <div id="active-subject-card" class="mx-3 mt-4 p-3 rounded-xl bg-[#09090b] border border-[#27272a] hidden">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">Disciplina Ativa</span>
+                    <span id="sidebar-countdown-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">-- dias</span>
+                </div>
+                <p id="sidebar-subject-name" class="text-sm font-medium text-zinc-100 truncate">Geografia</p>
+            </div>
+
+            <!-- Links de Navegação -->
+            <nav class="px-3 py-4 space-y-1">
+                <button onclick="switchTab('setup')" data-tab="setup" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-white bg-indigo-500/15 border border-indigo-500/30">
+                    <i data-lucide="folder-plus" class="w-4 h-4 text-indigo-400"></i>
+                    <span>Configurar Estudo</span>
+                </button>
+
+                <div class="pt-3 pb-1 px-3">
+                    <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Ferramentas IA</span>
+                </div>
+
+                <button onclick="switchTab('plan')" data-tab="plan" class="nav-item requires-data w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50 transition opacity-50 cursor-not-allowed" disabled>
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                        <span>Plano & Contagem</span>
+                    </div>
+                </button>
+
+                <button onclick="switchTab('summary')" data-tab="summary" class="nav-item requires-data w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50 transition opacity-50 cursor-not-allowed" disabled>
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                        <span>Resumo Inteligente</span>
+                    </div>
+                </button>
+
+                <button onclick="switchTab('flashcards')" data-tab="flashcards" class="nav-item requires-data w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50 transition opacity-50 cursor-not-allowed" disabled>
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                        <span>Flashcards</span>
+                    </div>
+                    <span id="nav-flashcards-count" class="hidden text-xs font-mono text-zinc-500">0</span>
+                </button>
+
+                <button onclick="switchTab('practice')" data-tab="practice" class="nav-item requires-data w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50 transition opacity-50 cursor-not-allowed" disabled>
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="dumbbell" class="w-4 h-4"></i>
+                        <span>Exercícios Práticos</span>
+                    </div>
+                </button>
+
+                <button onclick="switchTab('exam')" data-tab="exam" class="nav-item requires-data w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50 transition opacity-50 cursor-not-allowed" disabled>
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                        <span>Teste Final</span>
+                    </div>
+                </button>
+
+                <button onclick="switchTab('tutor')" data-tab="tutor" class="nav-item requires-data w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50 transition opacity-50 cursor-not-allowed" disabled>
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="message-square-code" class="w-4 h-4"></i>
+                        <span>Tutor IA</span>
+                    </div>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Rodapé Sidebar -->
+        <div class="p-4 border-t border-[#27272a]">
+            <div class="flex items-center gap-2 text-xs text-zinc-500">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>Gemini 3 Flash Ativo</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Área Principal -->
+    <main class="flex-1 min-w-0 max-w-5xl mx-auto w-full p-4 sm:p-6 md:p-10">
+
+        <!-- Banner de Notificação / Toast -->
+        <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+        <!-- ========================================================= -->
+        <!-- VISTA 1: CONFIGURAR ESTUDO (UPLOAD & SETUP)               -->
+        <!-- ========================================================= -->
+        <section id="view-setup" class="view-section animate-fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-white">Prepara o teu estudo</h1>
+                    <p class="text-sm text-zinc-400 mt-1">Escolhe a disciplina, carrega os teus ficheiros ou fotos do caderno e deixa a IA organizar tudo até ao dia do teste.</p>
+                </div>
+                <button onclick="loadGeographyDemo()" class="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium bg-zinc-800/80 hover:bg-zinc-800 text-zinc-200 border border-[#27272a] transition">
+                    <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
+                    <span>Carregar Exemplo (Geografia 8.º Ano)</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Disciplina -->
+                <div class="md:col-span-2 bg-[#121215] border border-[#27272a] rounded-xl p-5 space-y-3">
+                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-400">1. Disciplina</label>
+                    <input id="input-subject" type="text" value="Geografia" placeholder="Ex: Geografia, História, Ciências Naturais..." class="w-full bg-[#09090b] border border-[#27272a] focus:border-indigo-500 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 outline-hidden transition">
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                        <button type="button" onclick="setSubject('Geografia')" class="subject-chip px-2.5 py-1 rounded-md text-xs bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 transition">Geografia</button>
+                        <button type="button" onclick="setSubject('História')" class="subject-chip px-2.5 py-1 rounded-md text-xs bg-[#09090b] text-zinc-400 hover:text-zinc-200 border border-[#27272a] transition">História</button>
+                        <button type="button" onclick="setSubject('Ciências Naturais')" class="subject-chip px-2.5 py-1 rounded-md text-xs bg-[#09090b] text-zinc-400 hover:text-zinc-200 border border-[#27272a] transition">Ciências Naturais</button>
+                        <button type="button" onclick="setSubject('Físico-Química')" class="subject-chip px-2.5 py-1 rounded-md text-xs bg-[#09090b] text-zinc-400 hover:text-zinc-200 border border-[#27272a] transition">Físico-Química</button>
+                        <button type="button" onclick="setSubject('Português')" class="subject-chip px-2.5 py-1 rounded-md text-xs bg-[#09090b] text-zinc-400 hover:text-zinc-200 border border-[#27272a] transition">Português</button>
+                    </div>
+                </div>
+
+                <!-- Data do Teste -->
+                <div class="bg-[#121215] border border-[#27272a] rounded-xl p-5 flex flex-col justify-between space-y-3">
+                    <div>
+                        <label for="input-exam-date" class="block text-xs font-medium uppercase tracking-wider text-zinc-400 mb-3">2. Data do Teste</label>
+                        <input id="input-exam-date" type="date" class="w-full bg-[#09090b] border border-[#27272a] focus:border-indigo-500 rounded-lg px-3.5 py-2.5 text-sm text-white outline-hidden transition scheme-dark">
+                    </div>
+                    <div class="pt-2 border-t border-[#27272a]/60 flex items-center justify-between text-xs">
+                        <span class="text-zinc-500">Tempo disponível:</span>
+                        <span id="setup-days-preview" class="font-mono text-indigo-400 font-medium">7 dias</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload de Ficheiros e Apontamentos -->
+            <div class="bg-[#121215] border border-[#27272a] rounded-xl p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <label class="block text-xs font-medium uppercase tracking-wider text-zinc-400">3. Matéria, Matriz ou Ficheiros</label>
+                    <span class="text-xs text-zinc-500">Suporta PDF, PowerPoint, Word, Excel, CSV, TXT, Markdown e imagens</span>
+                </div>
+
+                <!-- Zona Drag & Drop -->
+                <div id="drop-zone" class="border-2 border-dashed border-[#27272a] hover:border-indigo-500/60 bg-[#09090b]/60 rounded-xl p-6 text-center cursor-pointer transition group">
+                    <input id="file-input" type="file" multiple accept=".pdf,.pptx,.docx,.xlsx,.csv,.txt,.md,image/jpeg,image/png,image/webp,image/heic,image/heif" class="hidden">
+                    <div class="w-10 h-10 rounded-full bg-zinc-900 border border-[#27272a] group-hover:border-indigo-500/40 flex items-center justify-center mx-auto mb-3 text-zinc-400 group-hover:text-indigo-400 transition">
+                        <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                    </div>
+                    <p class="text-sm font-medium text-zinc-200">Arrasta ficheiros para aqui ou <span class="text-indigo-400 underline">procura no dispositivo</span></p>
+                    <p class="text-xs text-zinc-500 mt-1">Podes carregar apresentações, documentos, folhas de cálculo, PDFs ou fotos das páginas do caderno</p>
+                </div>
+
+                <!-- Lista de Ficheiros Carregados -->
+                <div id="uploaded-files-list" class="flex flex-wrap gap-2 hidden"></div>
+
+                <!-- Área de Texto para Colar Apontamentos / Matriz -->
+                <div>
+                    <textarea id="input-notes" rows="7" placeholder="Ou cola aqui os tópicos da matriz, resumos ou apontamentos das aulas..." class="w-full bg-[#09090b] border border-[#27272a] focus:border-indigo-500 rounded-xl p-4 text-sm text-zinc-200 placeholder-zinc-600 outline-hidden transition leading-relaxed"></textarea>
+                </div>
+            </div>
+
+            <!-- Botão de Ação Principal -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+                <p class="text-xs text-zinc-500 flex items-center gap-1.5">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-zinc-400"></i>
+                    A IA gera automaticamente o plano diário, resumo, flashcards, exercícios e teste final.
+                </p>
+                <button id="btn-generate-all" onclick="generateStudySuite()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-950/50 transition cursor-pointer">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>Gerar Plano & Materiais com IA</span>
+                </button>
+            </div>
+
+            <!-- Estado de Carregamento -->
+            <div id="setup-loading" class="hidden bg-[#121215] border border-indigo-500/30 rounded-xl p-6 text-center space-y-3">
+                <div class="loader mx-auto"></div>
+                <p id="setup-loading-text" class="text-sm font-medium text-indigo-300">A analisar os teus apontamentos com Gemini...</p>
+                <p class="text-xs text-zinc-500">Isto demora apenas alguns segundos. Estamos a criar o plano diário, flashcards e questões.</p>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VISTA 2: PLANO DE ESTUDO & CONTAGEM DECRESCENTE           -->
+        <!-- ========================================================= -->
+        <section id="view-plan" class="view-section hidden animate-fade-in space-y-6">
+            <!-- Banner de Contagem Decrescente -->
+            <div class="bg-[#121215] border border-[#27272a] rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="space-y-1.5">
+                    <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-medium">
+                        <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                        <span id="plan-subject-title">Geografia</span>
+                    </div>
+                    <h2 class="text-2xl font-semibold text-white">Contagem Decrescente para o Teste</h2>
+                    <p id="plan-date-subtitle" class="text-sm text-zinc-400">Data marcada: --/--/----</p>
+                </div>
+
+                <div class="flex items-center gap-6 bg-[#09090b] border border-[#27272a] rounded-xl px-5 py-4">
+                    <div class="text-center">
+                        <span id="plan-days-left" class="block text-3xl font-bold font-mono text-indigo-400">7</span>
+                        <span class="text-[11px] uppercase tracking-wider text-zinc-500">Dias Restantes</span>
+                    </div>
+                    <div class="h-10 w-px bg-[#27272a]"></div>
+                    <div class="text-center">
+                        <span id="plan-progress-percent" class="block text-3xl font-bold font-mono text-emerald-400">0%</span>
+                        <span class="text-[11px] uppercase tracking-wider text-zinc-500">Concluído</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra de Progresso Geral -->
+            <div class="bg-[#121215] border border-[#27272a] rounded-xl p-5 space-y-2.5">
+                <div class="flex justify-between text-xs">
+                    <span class="text-zinc-400 font-medium">Progresso do Plano de Estudo</span>
+                    <span id="plan-tasks-counter" class="font-mono text-zinc-300">0 / 0 tarefas</span>
+                </div>
+                <div class="w-full h-2 bg-[#09090b] rounded-full overflow-hidden">
+                    <div id="plan-progress-bar" class="h-full bg-indigo-500 transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Lista de Tarefas Diárias -->
+            <div class="space-y-3">
+                <h3 class="text-sm font-medium uppercase tracking-wider text-zinc-400">Roteiro Diário Recomendado</h3>
+                <div id="plan-roadmap-list" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VISTA 3: RESUMO INTELIGENTE                               -->
+        <!-- ========================================================= -->
+        <section id="view-summary" class="view-section hidden animate-fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-semibold text-white">Resumo Inteligente</h2>
+                    <p class="text-sm text-zinc-400 mt-1">Os conceitos essenciais organizados para revisão rápida antes do teste.</p>
+                </div>
+                <button onclick="switchTab('flashcards')" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/25 transition">
+                    <span>Treinar com Flashcards</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <div id="summary-content" class="space-y-4"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VISTA 4: FLASHCARDS INTERATIVOS                           -->
+        <!-- ========================================================= -->
+        <section id="view-flashcards" class="view-section hidden animate-fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-semibold text-white">Flashcards de Memorização</h2>
+                    <p class="text-sm text-zinc-400 mt-1">Clica no cartão para ver a resposta e marca o que já dominas.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="fc-mastered-badge" class="text-xs font-mono px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">0 dominados</span>
+                    <button onclick="shuffleFlashcards()" class="p-2 rounded-lg bg-[#121215] border border-[#27272a] hover:border-zinc-600 text-zinc-300 transition" title="Baralhar cartões">
+                        <i data-lucide="shuffle" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cartão 3D -->
+            <div class="max-w-2xl mx-auto pt-2">
+                <div class="flex items-center justify-between text-xs text-zinc-500 mb-3 font-mono">
+                    <span id="fc-counter">Cartão 1 de 8</span>
+                    <span id="fc-status-label" class="text-zinc-400">Por rever</span>
+                </div>
+
+                <div onclick="flipFlashcard()" class="perspective-1000 w-full h-72 sm:h-80 cursor-pointer select-none">
+                    <div id="fc-inner" class="relative w-full h-full transform-style-3d">
+                        <!-- Frente -->
+                        <div class="absolute inset-0 backface-hidden bg-[#121215] border border-[#27272a] hover:border-indigo-500/40 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition">
+                            <span class="text-xs font-mono uppercase tracking-wider text-indigo-400">Conceito / Pergunta</span>
+                            <p id="fc-front-text" class="text-lg sm:text-xl font-medium text-center text-white leading-relaxed"></p>
+                            <span class="text-xs text-zinc-500 text-center flex items-center justify-center gap-1.5">
+                                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Clica para virar
+                            </span>
+                        </div>
+
+                        <!-- Verso -->
+                        <div class="absolute inset-0 backface-hidden rotate-y-180 bg-[#16161b] border border-indigo-500/40 rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
+                            <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">Definição / Resposta</span>
+                            <p id="fc-back-text" class="text-base sm:text-lg text-center text-zinc-100 leading-relaxed"></p>
+                            <span class="text-xs text-zinc-500 text-center">Clica novamente para voltar à pergunta</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controlos dos Flashcards -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mt-6">
+                    <button onclick="prevFlashcard()" class="px-4 py-2.5 rounded-xl bg-[#121215] border border-[#27272a] hover:bg-zinc-800/70 text-sm font-medium text-zinc-300 flex items-center gap-2 transition">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i> Anterior
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <button onclick="markFlashcard(false)" class="px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 hover:bg-amber-500/20 text-xs sm:text-sm font-medium text-amber-300 transition">
+                            Rever mais tarde
+                        </button>
+                        <button onclick="markFlashcard(true)" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 hover:bg-emerald-500/25 text-xs sm:text-sm font-medium text-emerald-300 flex items-center gap-1.5 transition">
+                            <i data-lucide="check" class="w-4 h-4"></i> Já sei
+                        </button>
+                    </div>
+
+                    <button onclick="nextFlashcard()" class="px-4 py-2.5 rounded-xl bg-[#121215] border border-[#27272a] hover:bg-zinc-800/70 text-sm font-medium text-zinc-300 flex items-center gap-2 transition">
+                        Seguinte <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VISTA 5: EXERCÍCIOS PRÁTICOS                              -->
+        <!-- ========================================================= -->
+        <section id="view-practice" class="view-section hidden animate-fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-semibold text-white">Exercícios Práticos</h2>
+                    <p class="text-sm text-zinc-400 mt-1">Testa os teus conhecimentos com correção imediata e explicação detalhada.</p>
+                </div>
+                <button id="btn-more-practice" onclick="generateMorePractice()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium bg-[#121215] hover:bg-zinc-800 border border-[#27272a] text-zinc-200 transition">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-indigo-400"></i>
+                    <span>Gerar Novos Exercícios</span>
+                </button>
+            </div>
+
+            <div id="practice-questions-list" class="space-y-4"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VISTA 6: SIMULAÇÃO DE TESTE FINAL                         -->
+        <!-- ========================================================= -->
+        <section id="view-exam" class="view-section hidden animate-fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#121215] border border-[#27272a] rounded-xl p-5">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-xl font-semibold text-white">Simulação de Teste Final</h2>
+                        <span class="text-xs px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">Escala 0–20</span>
+                    </div>
+                    <p class="text-xs text-zinc-400 mt-1">Responde a todas as questões (Escolha Múltipla, V/F e Resposta Curta) e submete para avaliação da IA.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="px-3.5 py-2 rounded-lg bg-[#09090b] border border-[#27272a] flex items-center gap-2 font-mono text-sm text-zinc-200">
+                        <i data-lucide="clock" class="w-4 h-4 text-indigo-400"></i>
+                        <span id="exam-timer">45:00</span>
+                    </div>
+                    <button onclick="regenerateExam()" class="p-2.5 rounded-lg bg-[#09090b] border border-[#27272a] hover:border-zinc-600 text-zinc-400 hover:text-white transition" title="Gerar nova versão do teste">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Resultado do Teste (aparece após submeter) -->
+            <div id="exam-result-card" class="hidden bg-[#121215] border border-indigo-500/40 rounded-2xl p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#27272a] pb-4">
+                    <div>
+                        <span class="text-xs uppercase tracking-wider text-indigo-400 font-semibold">Classificação Final</span>
+                        <h3 id="exam-grade-headline" class="text-2xl font-bold text-white mt-1">16,5 valores (83%)</h3>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="px-4 py-2 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-center">
+                            <span id="exam-score-20" class="block text-xl font-bold font-mono text-indigo-300">16.5 / 20</span>
+                            <span class="text-[11px] text-zinc-400">Nota Final</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="exam-feedback-summary" class="text-sm text-zinc-300 leading-relaxed space-y-2"></div>
+            </div>
+
+            <!-- Questões do Teste -->
+            <div id="exam-questions-container" class="space-y-5"></div>
+
+            <div id="exam-submit-bar" class="flex justify-end pt-2">
+                <button id="btn-submit-exam" onclick="submitExam()" class="px-6 py-3 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-950/50 flex items-center gap-2 transition">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    <span>Submeter Teste para Correção</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VISTA 7: TUTOR IA                                         -->
+        <!-- ========================================================= -->
+        <section id="view-tutor" class="view-section hidden animate-fade-in h-[calc(100vh-8rem)] flex flex-col">
+            <div class="mb-4">
+                <h2 class="text-2xl font-semibold text-white">Tutor IA Pessoal</h2>
+                <p class="text-sm text-zinc-400">Tira dúvidas sobre os teus apontamentos ou pede exemplos práticos antes do teste.</p>
+            </div>
+
+            <div class="flex-1 bg-[#121215] border border-[#27272a] rounded-2xl flex flex-col overflow-hidden">
+                <!-- Mensagens -->
+                <div id="tutor-messages" class="flex-1 overflow-y-auto p-5 space-y-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0 mt-0.5">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </div>
+                        <div class="bg-[#09090b] border border-[#27272a] rounded-2xl rounded-tl-none px-4 py-3 text-sm text-zinc-200 max-w-2xl leading-relaxed">
+                            Olá! Já li os teus apontamentos. Podes perguntar-me qualquer conceito que não tenhas percebido bem ou pedir-me para te fazer perguntas rápidas!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sugestões rápidas -->
+                <div class="px-4 py-2.5 border-t border-[#27272a]/60 bg-[#09090b]/40 flex gap-2 overflow-x-auto">
+                    <button onclick="askTutorQuick('Explica-me os conceitos mais difíceis desta matéria de forma simples.')" class="shrink-0 text-xs px-3 py-1.5 rounded-full bg-[#121215] hover:bg-zinc-800 border border-[#27272a] text-zinc-300 transition">
+                        Explicar conceitos difíceis
+                    </button>
+                    <button onclick="askTutorQuick('Quais são os erros mais comuns que os alunos cometem num teste sobre esta matéria?')" class="shrink-0 text-xs px-3 py-1.5 rounded-full bg-[#121215] hover:bg-zinc-800 border border-[#27272a] text-zinc-300 transition">
+                        Erros comuns no teste
+                    </button>
+                    <button onclick="askTutorQuick('Faz-me uma pergunta de resposta curta e corrige a minha resposta.')" class="shrink-0 text-xs px-3 py-1.5 rounded-full bg-[#121215] hover:bg-zinc-800 border border-[#27272a] text-zinc-300 transition">
+                        Fazer-me uma pergunta
+                    </button>
+                </div>
+
+                <!-- Input -->
+                <form onsubmit="handleTutorSubmit(event)" class="p-3 bg-[#09090b] border-t border-[#27272a] flex items-center gap-2">
+                    <input id="tutor-input" type="text" placeholder="Escreve a tua dúvida aqui..." class="flex-1 bg-[#121215] border border-[#27272a] focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm text-white placeholder-zinc-500 outline-hidden transition">
+                    <button type="submit" id="tutor-send-btn" class="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition shrink-0">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="/js/files.js"></script>
+    <script src="/js/gemini.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
